@@ -1,0 +1,134 @@
+{
+  "name": "Apify pinterest-scraper (daily new pins to Google Sheets)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "708e2dd3-fe48-4b6e-bff4-161c8edab1ce",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lagenuina_agency~pinterest-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"searchQueries\": [\n    \"boho bedroom\",\n    \"japandi living room\"\n  ],\n  \"startUrls\": [\n    \"https://www.pinterest.com/homesgardensofficial/kitchen-ideas/\"\n  ],\n  \"maxPins\": 100,\n  \"onlyNew\": true,\n  \"monitorStoreName\": \"n8n-pinterest-new-pins\"\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "d19d423c-3439-422b-bbb6-e5adfad24a38",
+      "name": "Run Apify actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Apify API token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One row per pin not seen in earlier runs (the first run returns them all). Board/profile rows and errors are skipped.\nreturn $input.all().filter(({ json }) => json.type === 'pin' && !json.error).map(({ json }) => ({ json: {\n  date: new Date().toISOString().slice(0, 10), source: json.searchQuery || json.sourceUrl, title: json.title, link: json.link,\n  domain: json.domain, saves: json.saves, reactions: json.reactions, isVideo: json.isVideo, productPrice: json.productPrice,\n  pinner: json.pinnerUsername, board: json.boardName, image: json.imageUrl, pinUrl: json.url, createdAt: json.createdAt,\n} }));"
+      },
+      "id": "19835bea-b551-4059-9770-e80e14f5a412",
+      "name": "Keep new pins",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "2cd5b515-ac3b-4eff-8d9a-e805e2a8df29",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Apify actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apify actor": {
+      "main": [
+        [
+          {
+            "node": "Keep new pins",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep new pins": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

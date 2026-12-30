@@ -1,0 +1,10 @@
+{
+  "name": "pinterest-scraper-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pinterest API in Python and JavaScript: pins, videos, boards and profiles by keyword or URL, with outbound links, saves and product prices, plus a monitor for new pins. n8n workflow and MCP for AI agents.",
+  "license": "MIT",
+  "scripts": { "start": "node example.mjs" },
+  "dependencies": { "apify-client": "^2.25.0" }
+}
